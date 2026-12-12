@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Oli</title>
+  <meta name="description" content="Lagerverwaltung für Olivenöl">
+  <meta name="theme-color" content="#FFF6EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1D0E03" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Oli">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/caudex-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="kopf">
+    <button class="kopf-zurueck" id="zurueck" type="button" aria-label="Zurück" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 class="kopf-titel" id="titel">Oli</h1>
+  </header>
+
+  <div class="hinweis-update" id="update-hinweis" hidden>
+    <span>Neue Version verfügbar.</span>
+    <button type="button" id="update-laden" class="knopf knopf-klein">Neu laden</button>
+  </div>
+
+  <main id="inhalt" class="inhalt" tabindex="-1"></main>
+
+  <nav class="leiste" aria-label="Hauptnavigation">
+    <a href="#/" class="leiste-link" data-tab="bestand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3z"/><path d="M7 13h10"/></svg>
+      <span>Bestand</span>
+    </a>
+    <a href="#/neu" class="leiste-link leiste-plus" aria-label="Artikel anlegen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </a>
+    <a href="#/daten" class="leiste-link" data-tab="daten">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>
+      <span>Daten</span>
+    </a>
+  </nav>
+
+  <dialog id="dialog" class="dialog"></dialog>
+  <div id="meldung" class="meldung" role="status" aria-live="polite"></div>
+
+  <noscript><p class="inhalt">Oli benötigt JavaScript.</p></noscript>
+</body>
+</html>

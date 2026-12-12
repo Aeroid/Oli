@@ -45,6 +45,15 @@ Der aktuelle Bestand wird aus den Bewegungen berechnet, nicht separat gespeicher
 6. Import aus JSON mit Vorschau und Wahl zwischen „Ersetzen“ und „Zusammenführen“.
 7. Erinnerung zum Export, wenn die letzte Sicherung länger als 30 Tage zurückliegt.
 
+## Feste Regeln
+- **Keine Preise:** Preise, Beträge oder Werte dürfen im Projekt nie gespeichert oder verwendet werden – weder im Datenmodell noch in Testdaten, Exporten oder Code.
+- **Keine Firmenbezüge:** Das Design orientiert sich an einer bestehenden Webseite, aber weder deren Adresse noch ein Shop- oder Firmenname wird in Code, Texten, Commits oder Dokumentation erwähnt. Keine fremden Logos oder Bilder übernehmen.
+- **Öffentliches Repository:** Testdaten aus echten Belegen liegen in `testdaten/` und sind per `.gitignore` ausgeschlossen.
+
+## Design
+- Farben: Creme `#FFF6EF` (Hintergrund), Dunkelbraun `#1D0E03` (Text), Olivgrün `#014B3F` (Hauptfarbe), Grün `#02CA81` (Akzent, Hauptfarbe im Dunkelmodus), Erdtöne `#8E8279`, `#56483E`, `#C7BCB4`, Rost `#9E3B1B` (Abgang/Warnung).
+- Schriften: Überschriften Caudex (lokal in `fonts/`, SIL OFL), Fließtext Avenir Next (auf dem iPhone vorhanden) mit Systemschrift als Ersatz.
+
 ## Wichtige Hinweise für die Umsetzung
 - Löscht man die Web-App vom Home-Bildschirm, sind die Daten weg – deshalb ist der Export zentral.
 - Manifest mit `display: standalone`, Name „Oli“, passende `apple-touch-icon`-Angaben.

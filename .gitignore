@@ -12,5 +12,9 @@ desktop.ini
 
 # Exporte / Sicherungen nicht einchecken
 *.backup.json
-oli-export-*.json
-oli-export-*.csv
+oli-sicherung-*.json
+oli-bestand-*.csv
+oli-bewegungen-*.csv
+
+# Testdaten aus echten Belegen – nie ins öffentliche Repo
+testdaten/
