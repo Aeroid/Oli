@@ -22,6 +22,7 @@ Kleine Lagerdatenhaltung für eigenes Olivenöl: Was ist wo in welcher Menge vor
 - Lagerort
 - Mindestbestand (optional)
 - Notiz
+- Bild-Adresse (optional, nur https; das Bild wird verlinkt, nicht ins Projekt kopiert, und vom Service Worker zur Offline-Nutzung zwischengespeichert)
 
 **Bewegung**
 - id

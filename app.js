@@ -109,6 +109,23 @@ function dezimal(text) {
   return s === '' ? NaN : Number(s);
 }
 
+// Nur https-Adressen werden als Bild verwendet; das Bild wird verlinkt, nicht gespeichert.
+function bildAdresse(text) {
+  const s = String(text ?? '').trim();
+  try {
+    return new URL(s).protocol === 'https:' ? s : '';
+  } catch {
+    return '';
+  }
+}
+
+function bildHtml(artikel, klasse) {
+  const url = bildAdresse(artikel.bildUrl);
+  return url
+    ? `<img class="${klasse}" src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : '';
+}
+
 function bestandAus(bewegungen) {
   return bewegungen.reduce((summe, b) => summe + (b.art === 'zugang' ? b.menge : -b.menge), 0);
 }
@@ -351,10 +368,13 @@ async function ansichtUebersicht() {
     const knapp = istKnapp(a, n);
     return `
       <li class="karte artikel ${knapp ? 'knapp' : ''}">
-        <a class="artikel-link" href="#/artikel/${encodeURIComponent(a.id)}">
+        <a class="artikel-link ${bildAdresse(a.bildUrl) ? 'mit-bild' : ''}" href="#/artikel/${encodeURIComponent(a.id)}">
+          ${bildHtml(a, 'artikel-bild')}
+          <div>
           <div class="artikel-name">${esc(a.bezeichnung)}${knapp ? '<span class="marke">knapp</span>' : ''}</div>
           <div class="artikel-info">${liter(a.gebindeLiter)} je Gebinde${a.mindestbestand != null ? ` · min. ${zahl(a.mindestbestand)}` : ''}</div>
           <div class="artikel-bestand"><strong>${zahl(n)}</strong> Gebinde · ${liter(n * a.gebindeLiter)}</div>
+          </div>
         </a>
         <div class="schnell">
           <button type="button" class="schnell-knopf plus" data-buchen="zugang" data-id="${esc(a.id)}" aria-label="Zugang ${esc(a.bezeichnung)}">+</button>
@@ -395,6 +415,8 @@ async function ansichtArtikel(id) {
   const knapp = istKnapp(artikel, bestand);
 
   inhalt.innerHTML = `
+    ${bildHtml(artikel, 'detail-bild')}
+    <h2 class="detail-name">${esc(artikel.bezeichnung)}</h2>
     <div class="karte bestand-gross ${knapp ? 'knapp' : ''}">
       <div class="zahl">${zahl(bestand)}</div>
       <div class="einheit">Gebinde à ${liter(artikel.gebindeLiter)} · ${liter(bestand * artikel.gebindeLiter)}</div>
@@ -473,6 +495,9 @@ async function ansichtFormular(id) {
       <label class="feld"><span>Notiz</span>
         <textarea name="notiz" rows="3">${esc(a.notiz)}</textarea>
       </label>
+      <label class="feld"><span>Bild-Adresse</span>
+        <input name="bildUrl" type="url" inputmode="url" value="${esc(a.bildUrl)}" placeholder="optional, https://…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
       <p class="banner" id="form-fehler" hidden></p>
       <button type="submit" class="knopf knopf-breit">${artikel ? 'Speichern' : 'Anlegen'}</button>
       ${artikel ? `
@@ -504,6 +529,8 @@ async function ansichtFormular(id) {
       return fehler('Der Mindestbestand muss eine ganze Zahl sein.', f.mindestbestand);
     }
     if (!(Number.isInteger(anfang) && anfang >= 0)) return fehler('Der Anfangsbestand muss eine ganze Zahl sein.', f.anfang);
+    const bildUrl = f.bildUrl.value.trim();
+    if (bildUrl && !bildAdresse(bildUrl)) return fehler('Die Bild-Adresse muss mit https:// beginnen.', f.bildUrl);
 
     const jetzt = new Date().toISOString();
     const daten = {
@@ -514,6 +541,7 @@ async function ansichtFormular(id) {
       lagerort: f.lagerort.value.trim(),
       mindestbestand,
       notiz: f.notiz.value.trim(),
+      bildUrl,
       angelegt: a.angelegt || jetzt,
       geaendert: jetzt,
     };
@@ -688,7 +716,12 @@ function sicherungPruefen(daten) {
   }
   const artikel = daten.artikel.filter((a) =>
     a && typeof a.id === 'string' && typeof a.bezeichnung === 'string' && Number(a.gebindeLiter) > 0)
-    .map((a) => ({ ...a, gebindeLiter: Number(a.gebindeLiter), mindestbestand: a.mindestbestand ?? null }));
+    .map((a) => ({
+      ...a,
+      gebindeLiter: Number(a.gebindeLiter),
+      mindestbestand: a.mindestbestand ?? null,
+      bildUrl: bildAdresse(a.bildUrl),
+    }));
   const bewegungen = daten.bewegungen.filter((b) =>
     b && typeof b.id === 'string' && typeof b.artikelId === 'string'
     && (b.art === 'zugang' || b.art === 'abgang')

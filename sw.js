@@ -1,6 +1,9 @@
 // Oli – Service Worker
 // Bei jeder Änderung an einer Datei VERSION hochzählen, damit das Update ankommt.
-const VERSION = 'oli-v1';
+const VERSION = 'oli-v2';
+// Verlinkte Artikelbilder (fremde Adressen) werden beim ersten Anzeigen für den Offline-Betrieb
+// zwischengespeichert. Dieser Cache bleibt über Versionen hinweg erhalten.
+const BILDER = 'oli-bilder';
 
 const DATEIEN = [
   './',
@@ -22,7 +25,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const namen = await caches.keys();
-    await Promise.all(namen.filter((n) => n !== VERSION).map((n) => caches.delete(n)));
+    await Promise.all(namen.filter((n) => n !== VERSION && n !== BILDER).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });
@@ -33,7 +36,20 @@ self.addEventListener('message', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const anfrage = e.request;
-  if (anfrage.method !== 'GET' || new URL(anfrage.url).origin !== self.location.origin) return;
+  if (anfrage.method !== 'GET') return;
+
+  if (new URL(anfrage.url).origin !== self.location.origin) {
+    if (anfrage.destination !== 'image') return;
+    e.respondWith((async () => {
+      const cache = await caches.open(BILDER);
+      const gespeichert = await cache.match(anfrage);
+      if (gespeichert) return gespeichert;
+      const antwort = await fetch(anfrage);
+      if (antwort.ok || antwort.type === 'opaque') cache.put(anfrage, antwort.clone());
+      return antwort;
+    })());
+    return;
+  }
 
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
