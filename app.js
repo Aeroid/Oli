@@ -130,10 +130,6 @@ function bestandAus(bewegungen) {
   return bewegungen.reduce((summe, b) => summe + (b.art === 'zugang' ? b.menge : -b.menge), 0);
 }
 
-function istKnapp(artikel, bestand) {
-  return artikel.mindestbestand != null && bestand < artikel.mindestbestand;
-}
-
 function sortiereBewegungen(liste) {
   return liste.sort((a, b) =>
     b.datum.localeCompare(a.datum) || (b.erfasst || '').localeCompare(a.erfasst || ''));
@@ -348,24 +344,21 @@ async function ansichtUebersicht() {
 
   let summeLiter = 0;
   let summeGebinde = 0;
-  let knappe = 0;
   for (const a of artikel) {
     const n = bestaende.get(a.id) || 0;
     summeGebinde += n;
     summeLiter += n * a.gebindeLiter;
-    if (istKnapp(a, n)) knappe++;
   }
 
   const karte = (a) => {
     const n = bestaende.get(a.id) || 0;
-    const knapp = istKnapp(a, n);
     return `
-      <li class="karte artikel ${knapp ? 'knapp' : ''}">
+      <li class="karte artikel">
         <a class="artikel-link ${bildAdresse(a.bildUrl) ? 'mit-bild' : ''}" href="#/artikel/${encodeURIComponent(a.id)}">
           ${bildHtml(a, 'artikel-bild')}
           <div>
-          <div class="artikel-name">${esc(a.bezeichnung)}${knapp ? '<span class="marke">knapp</span>' : ''}</div>
-          <div class="artikel-info">${liter(a.gebindeLiter)} je Gebinde${a.mindestbestand != null ? ` · min. ${zahl(a.mindestbestand)}` : ''}</div>
+          <div class="artikel-name">${esc(a.bezeichnung)}</div>
+          <div class="artikel-info">${liter(a.gebindeLiter)} je Gebinde</div>
           <div class="artikel-bestand"><strong>${zahl(n)}</strong> Gebinde · ${liter(n * a.gebindeLiter)}</div>
           </div>
         </a>
@@ -384,7 +377,7 @@ async function ansichtUebersicht() {
         <button type="button" class="knopf knopf-klein" data-sichern>Jetzt sichern</button>
       </div>` : ''}
     <p class="leise klein">
-      Gesamt: ${zahl(summeGebinde)} Gebinde · ${liter(summeLiter)}${knappe ? ` · <span style="color:var(--abgang)">${knappe} knapp</span>` : ''}
+      Gesamt: ${zahl(summeGebinde)} Gebinde · ${liter(summeLiter)}
     </p>
     <ul class="liste">${artikel.map(karte).join('')}</ul>`;
 
@@ -403,15 +396,24 @@ async function ansichtArtikel(id) {
 
   const bewegungen = sortiereBewegungen(await bewegungenVon(id));
   const bestand = bestandAus(bewegungen);
-  const knapp = istKnapp(artikel, bestand);
+
+  // Reihenfolge wie in der Übersicht, damit man durch alle Artikel blättern kann.
+  const reihe = (await alle('artikel')).sort((x, y) => vergleich(x.bezeichnung, y.bezeichnung));
+  const pos = reihe.findIndex((a) => a.id === id);
+  nachbarn = { vor: reihe[pos - 1]?.id, nach: reihe[pos + 1]?.id };
+  const pfeil = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
   inhalt.innerHTML = `
+    <div class="blaettern">
+      <button type="button" data-blaettern="-1" aria-label="Vorheriger Artikel" ${nachbarn.vor ? '' : 'disabled'}>${pfeil('M15 5l-7 7 7 7')}</button>
+      <span>${pos + 1} / ${reihe.length}</span>
+      <button type="button" data-blaettern="1" aria-label="Nächster Artikel" ${nachbarn.nach ? '' : 'disabled'}>${pfeil('M9 5l7 7-7 7')}</button>
+    </div>
     ${bildHtml(artikel, 'detail-bild')}
     <h2 class="detail-name">${esc(artikel.bezeichnung)}</h2>
-    <div class="karte bestand-gross ${knapp ? 'knapp' : ''}">
+    <div class="karte bestand-gross">
       <div class="zahl">${zahl(bestand)}</div>
       <div class="einheit">Gebinde à ${liter(artikel.gebindeLiter)} · ${liter(bestand * artikel.gebindeLiter)}</div>
-      ${knapp ? `<p><span class="marke" style="margin:0">unter Mindestbestand (${zahl(artikel.mindestbestand)})</span></p>` : ''}
     </div>
 
     <div class="knopf-reihe" style="margin-top:12px">
@@ -422,7 +424,6 @@ async function ansichtArtikel(id) {
     <h2 class="abschnitt-titel">Angaben</h2>
     <dl class="karte eigenschaften">
       <dt>Gebinde</dt><dd>${liter(artikel.gebindeLiter)}</dd>
-      <dt>Mindest&shy;bestand</dt><dd>${artikel.mindestbestand != null ? `${zahl(artikel.mindestbestand)} Gebinde` : '–'}</dd>
       ${artikel.notiz ? `<dt>Notiz</dt><dd>${esc(artikel.notiz).replace(/\n/g, '<br>')}</dd>` : ''}
     </dl>
     <p><a class="knopf knopf-zweit knopf-breit" href="#/bearbeiten/${encodeURIComponent(id)}">Bearbeiten</a></p>
@@ -441,6 +442,8 @@ async function ansichtArtikel(id) {
       </ul>` : '<p class="leise">Noch keine Buchungen.</p>'}`;
 
   inhalt.onclick = (e) => {
+    const blaettern = e.target.closest('[data-blaettern]');
+    if (blaettern) blaetternZu(Number(blaettern.dataset.blaettern));
     const knopf = e.target.closest('[data-buchen]');
     if (knopf) buchungOeffnen(id, knopf.dataset.buchen);
     const zeile = e.target.closest('[data-bewegung]');
@@ -461,21 +464,18 @@ async function ansichtFormular(id) {
       <label class="feld"><span>Bezeichnung</span>
         <input name="bezeichnung" type="text" required value="${esc(a.bezeichnung)}" placeholder="z. B. Picual Ernte 2026" autocomplete="off" enterkeyhint="next">
       </label>
-      <div class="feld-paar">
+      <div class="${artikel ? '' : 'feld-paar'}">
         <label class="feld"><span>Gebinde (Liter)</span>
           <input name="gebindeLiter" type="text" inputmode="decimal" list="gebinde-liste" required value="${a.gebindeLiter != null ? esc(zahl(a.gebindeLiter)) : ''}" placeholder="z. B. 0,75" autocomplete="off">
         </label>
-        <label class="feld"><span>Mindestbestand</span>
-          <input name="mindestbestand" type="text" inputmode="numeric" pattern="[0-9]*" value="${a.mindestbestand ?? ''}" placeholder="optional" autocomplete="off">
-        </label>
-      </div>
-      <datalist id="gebinde-liste">
-        <option value="0,25"><option value="0,5"><option value="0,75"><option value="1"><option value="3"><option value="5">
-      </datalist>
-      ${artikel ? '' : `
-        <label class="feld"><span>Anfangsbestand (Gebinde)</span>
+        ${artikel ? '' : `
+        <label class="feld"><span>Anfangsbestand</span>
           <input name="anfang" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="optional" autocomplete="off">
         </label>`}
+      </div>
+      <datalist id="gebinde-liste">
+        <option value="0,25"><option value="0,5"><option value="0,75"><option value="1"><option value="2"><option value="2,5"><option value="5">
+      </datalist>
       <label class="feld"><span>Notiz</span>
         <textarea name="notiz" rows="3">${esc(a.notiz)}</textarea>
       </label>
@@ -503,15 +503,10 @@ async function ansichtFormular(id) {
     };
     const bezeichnung = f.bezeichnung.value.trim();
     const gebindeLiter = dezimal(f.gebindeLiter.value);
-    const mindestText = f.mindestbestand.value.trim();
-    const mindestbestand = mindestText === '' ? null : Number(mindestText);
     const anfang = f.anfang ? (f.anfang.value.trim() === '' ? 0 : Number(f.anfang.value.trim())) : 0;
 
     if (!bezeichnung) return fehler('Bitte eine Bezeichnung eingeben.', f.bezeichnung);
     if (!(gebindeLiter > 0)) return fehler('Bitte die Gebindegröße in Litern angeben, z. B. 0,75.', f.gebindeLiter);
-    if (mindestbestand != null && !(Number.isInteger(mindestbestand) && mindestbestand >= 0)) {
-      return fehler('Der Mindestbestand muss eine ganze Zahl sein.', f.mindestbestand);
-    }
     if (!(Number.isInteger(anfang) && anfang >= 0)) return fehler('Der Anfangsbestand muss eine ganze Zahl sein.', f.anfang);
     const bildUrl = f.bildUrl.value.trim();
     if (bildUrl && !bildAdresse(bildUrl)) return fehler('Die Bild-Adresse muss mit https:// beginnen.', f.bildUrl);
@@ -522,13 +517,14 @@ async function ansichtFormular(id) {
       id: a.id || neueId(),
       bezeichnung,
       gebindeLiter,
-      mindestbestand,
       notiz: f.notiz.value.trim(),
       bildUrl,
       angelegt: a.angelegt || jetzt,
       geaendert: jetzt,
     };
-    delete daten.lagerort; // Feld früherer Versionen, wird nicht mehr verwendet
+    // Felder früherer Versionen, werden nicht mehr verwendet
+    delete daten.lagerort;
+    delete daten.mindestbestand;
     await transaktion(['artikel', 'bewegungen'], 'readwrite', (tx) => {
       tx.objectStore('artikel').put(daten);
       if (anfang > 0) {
@@ -667,11 +663,10 @@ async function csvBestand() {
   const [artikel, bewegungen] = await Promise.all([alle('artikel'), alle('bewegungen')]);
   const zeilen = artikel.sort((x, y) => vergleich(x.bezeichnung, y.bezeichnung)).map((a) => {
     const n = bestandAus(bewegungen.filter((b) => b.artikelId === a.id));
-    return [a.bezeichnung, a.gebindeLiter, a.mindestbestand ?? '', n, n * a.gebindeLiter,
-      istKnapp(a, n) ? 'ja' : '', a.notiz];
+    return [a.bezeichnung, a.gebindeLiter, n, n * a.gebindeLiter, a.notiz];
   });
   await teilen(csvDatei(`oli-bestand-${heute()}.csv`,
-    ['Bezeichnung', 'Gebinde (l)', 'Mindestbestand', 'Bestand (Gebinde)', 'Bestand (l)', 'Knapp', 'Notiz'],
+    ['Bezeichnung', 'Gebinde (l)', 'Bestand (Gebinde)', 'Bestand (l)', 'Notiz'],
     zeilen));
 }
 
@@ -700,10 +695,9 @@ function sicherungPruefen(daten) {
   }
   const artikel = daten.artikel.filter((a) =>
     a && typeof a.id === 'string' && typeof a.bezeichnung === 'string' && Number(a.gebindeLiter) > 0)
-    .map(({ lagerort, ...a }) => ({
+    .map(({ lagerort, mindestbestand, ...a }) => ({
       ...a,
       gebindeLiter: Number(a.gebindeLiter),
-      mindestbestand: a.mindestbestand ?? null,
       bildUrl: bildAdresse(a.bildUrl),
     }));
   const bewegungen = daten.bewegungen.filter((b) =>
@@ -800,12 +794,177 @@ async function importAusfuehren(sicherung, modus, artikelIds, bewegungIds) {
   });
 }
 
+/* ---------- Blättern in der Detailansicht ---------- */
+
+// Nachbarartikel der geöffneten Detailansicht; null in allen anderen Ansichten.
+let nachbarn = null;
+// Richtung, aus der die nächste Detailansicht hereingleitet (1 = von rechts, -1 = von links).
+let einflug = 0;
+const bewegungReduziert = matchMedia('(prefers-reduced-motion: reduce)');
+
+function blaetternZu(schritt) {
+  const ziel = schritt > 0 ? nachbarn?.nach : nachbarn?.vor;
+  if (!ziel) return;
+  const weiter = () => {
+    einflug = schritt;
+    location.replace(`#/artikel/${encodeURIComponent(ziel)}`);
+  };
+  if (bewegungReduziert.matches) return weiter();
+  inhalt.style.transition = 'transform .16s ease-in, opacity .16s ease-in';
+  inhalt.style.transform = `translateX(${schritt > 0 ? -35 : 35}%)`;
+  inhalt.style.opacity = '0';
+  setTimeout(weiter, 160);
+}
+
+function einflugAnwenden() {
+  const richtung = einflug;
+  einflug = 0;
+  if (!richtung || bewegungReduziert.matches) {
+    inhalt.style.transition = '';
+    inhalt.style.transform = '';
+    inhalt.style.opacity = '';
+    return;
+  }
+  inhalt.style.transition = 'none';
+  inhalt.style.transform = `translateX(${richtung > 0 ? 35 : -35}%)`;
+  inhalt.style.opacity = '0';
+  inhalt.getBoundingClientRect(); // Ausgangslage festschreiben
+  inhalt.style.transition = 'transform .22s ease-out, opacity .22s ease-out';
+  inhalt.style.transform = '';
+  inhalt.style.opacity = '';
+}
+
+let wisch = null;
+inhalt.addEventListener('touchstart', (e) => {
+  wisch = null;
+  if (!nachbarn || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  wisch = { x: t.clientX, y: t.clientY, dx: 0, richtung: null };
+}, { passive: true });
+
+inhalt.addEventListener('touchmove', (e) => {
+  if (!wisch) return;
+  const t = e.touches[0];
+  const dx = t.clientX - wisch.x;
+  const dy = t.clientY - wisch.y;
+  if (!wisch.richtung) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    wisch.richtung = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'waagerecht' : 'senkrecht';
+  }
+  if (wisch.richtung !== 'waagerecht') return;
+  e.preventDefault();
+  const moeglich = dx < 0 ? nachbarn?.nach : nachbarn?.vor;
+  wisch.dx = moeglich ? dx : dx / 4; // am Anfang und Ende der Liste nur federn
+  inhalt.style.transition = 'none';
+  inhalt.style.transform = `translateX(${wisch.dx}px)`;
+}, { passive: false });
+
+function wischEnde() {
+  if (!wisch) return;
+  const { dx, richtung } = wisch;
+  wisch = null;
+  if (richtung !== 'waagerecht') return;
+  const schritt = dx < 0 ? 1 : -1;
+  const moeglich = schritt > 0 ? nachbarn?.nach : nachbarn?.vor;
+  if (moeglich && Math.abs(dx) > Math.min(80, inhalt.clientWidth / 4)) {
+    blaetternZu(schritt);
+  } else {
+    inhalt.style.transition = 'transform .2s ease-out';
+    inhalt.style.transform = '';
+  }
+}
+inhalt.addEventListener('touchend', wischEnde);
+inhalt.addEventListener('touchcancel', wischEnde);
+
+document.addEventListener('keydown', (e) => {
+  if (!nachbarn || dialogEl.open || menueEl.open || e.target.closest?.('input, textarea, select')) return;
+  if (e.key === 'ArrowLeft') blaetternZu(-1);
+  if (e.key === 'ArrowRight') blaetternZu(1);
+});
+
+/* ---------- Burgermenü ---------- */
+
+const menueEl = $('#menue');
+menueEl.tabIndex = -1;
+
+// Kurzform für die kompakte Liste: „natives Bio-Olivenöl extra“ → „Bio“.
+function kurzname(name) {
+  return name.replace(/\s*natives\s+(Bio-)?Olivenöl\S*\s+extra/i, (_, bio) => (bio ? ' Bio' : ''));
+}
+
+async function menueOeffnen() {
+  const [artikel, bewegungen] = await Promise.all([alle('artikel'), alle('bewegungen')]);
+  const bestaende = new Map();
+  for (const b of bewegungen) {
+    bestaende.set(b.artikelId, (bestaende.get(b.artikelId) || 0) + (b.art === 'zugang' ? b.menge : -b.menge));
+  }
+  artikel.sort((x, y) => vergleich(x.bezeichnung, y.bezeichnung));
+  const aktuell = location.hash.match(/^#\/artikel\/(.+)$/)?.[1];
+  const aktuelleId = aktuell ? decodeURIComponent(aktuell) : null;
+  let summeGebinde = 0;
+  let summeLiter = 0;
+  for (const a of artikel) {
+    const n = bestaende.get(a.id) || 0;
+    summeGebinde += n;
+    summeLiter += n * a.gebindeLiter;
+  }
+
+  menueEl.innerHTML = `
+    <div class="menue-kopf">
+      <div>
+        <h2>Alle Produkte</h2>
+        <p>${zahl(summeGebinde)} Gebinde · ${liter(summeLiter)}</p>
+      </div>
+      <button type="button" data-zu aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    ${artikel.length ? `
+      <ul class="menue-liste">
+        ${artikel.map((a) => {
+          const n = bestaende.get(a.id) || 0;
+          return `
+            <li><a href="#/artikel/${encodeURIComponent(a.id)}" ${a.id === aktuelleId ? 'aria-current="page"' : ''}>
+              <span class="menue-name">${esc(kurzname(a.bezeichnung))}</span>
+              <span class="menue-menge"><strong>${zahl(n)}</strong><span>${liter(n * a.gebindeLiter)}</span></span>
+            </a></li>`;
+        }).join('')}
+      </ul>` : '<p class="leer leise">Noch keine Artikel.</p>'}`;
+
+  if (!menueEl.open) menueEl.showModal();
+  menueEl.focus();
+  menueEl.scrollTop = 0;
+  menueEl.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+}
+
+function menueSchliessen() {
+  if (menueEl.open) menueEl.close();
+}
+
+$('#menue-knopf').addEventListener('click', () => {
+  dialogSchliessen();
+  menueOeffnen();
+});
+
+menueEl.addEventListener('click', (e) => {
+  if (e.target.closest('[data-zu]')) return menueSchliessen();
+  const link = e.target.closest('a[href]');
+  if (link) {
+    // Gleicher Artikel: nur schließen. Sonst schließt der hashchange-Handler das Menü.
+    if (link.getAttribute('href') === location.hash) menueSchliessen();
+    return;
+  }
+  if (e.target === menueEl) {
+    const r = menueEl.getBoundingClientRect();
+    if (e.clientX < r.left) menueSchliessen(); // Tipp auf den abgedunkelten Bereich
+  }
+});
+
 /* ---------- Navigation ---------- */
 
 let zeichnenLaeuft = Promise.resolve();
 function zeichnen() {
   zeichnenLaeuft = zeichnenLaeuft.then(async () => {
     const teile = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+    nachbarn = null;
     try {
       if (teile[0] === 'artikel' && teile[1]) await ansichtArtikel(teile[1]);
       else if (teile[0] === 'bearbeiten' && teile[1]) await ansichtFormular(teile[1]);
@@ -816,12 +975,14 @@ function zeichnen() {
       console.error(fehler);
       inhalt.innerHTML = `<div class="leer"><h2>Da ging etwas schief</h2><p class="leise">${esc(fehler.message)}</p></div>`;
     }
+    einflugAnwenden();
   });
   return zeichnenLaeuft;
 }
 
 window.addEventListener('hashchange', () => {
   dialogSchliessen();
+  menueSchliessen();
   zeichnen().then(() => window.scrollTo(0, 0));
 });
 

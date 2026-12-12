@@ -19,7 +19,6 @@ Kleine Lagerdatenhaltung für eigenes Olivenöl: Was ist wo in welcher Menge vor
 - id
 - Bezeichnung (zum Beispiel Sorte oder Ernte-Jahrgang)
 - Gebindegröße in Litern
-- Mindestbestand (optional)
 - Notiz
 - Bild-Adresse (optional, nur https; das Bild wird verlinkt, nicht ins Projekt kopiert, und vom Service Worker zur Offline-Nutzung zwischengespeichert)
 
@@ -34,7 +33,7 @@ Kleine Lagerdatenhaltung für eigenes Olivenöl: Was ist wo in welcher Menge vor
 Der aktuelle Bestand wird aus den Bewegungen berechnet, nicht separat gespeichert.
 
 ## Funktionen
-1. Bestandsübersicht je Artikel mit Warnhinweis bei Unterschreitung des Mindestbestands.
+1. Bestandsübersicht je Artikel; Burgermenü im Kopf mit kompakter Liste aller Produkte und Mengen (in jeder Ansicht); in der Detailansicht durch alle Produkte wischen (Reihenfolge wie Übersicht).
 2. Artikel anlegen, bearbeiten, löschen.
 3. Zugang und Abgang schnell erfassen (wenige Fingertipps).
 4. Verlauf der Bewegungen je Artikel.

@@ -84,6 +84,7 @@ body {
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  overflow-x: hidden; /* beim Blättern gleitet der Inhalt seitlich hinaus */
 }
 
 h1, h2, h3 {
@@ -130,6 +131,125 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--primaer);
 }
 .kopf-zurueck svg { width: 28px; height: 28px; }
+.kopf-titel { flex: 1; min-width: 0; }
+.kopf-menue {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  background: none;
+  color: var(--primaer);
+}
+.kopf-menue svg { width: 26px; height: 26px; }
+
+/* Burgermenü: kompakte Liste aller Produkte */
+.menue {
+  width: min(88vw, 380px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--linie);
+  background: var(--hg);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: calc(var(--sicher-oben) + 80px);
+}
+.menue::backdrop { background: rgba(29, 14, 3, .45); }
+.menue[open] { animation: von-rechts .2s ease-out; }
+@keyframes von-rechts { from { transform: translateX(100%); } }
+.menue-kopf {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(var(--sicher-oben) + 14px) 8px 12px 16px;
+  background: var(--hg);
+  border-bottom: 1px solid var(--linie);
+}
+.menue-kopf h2 { font-size: 24px; color: var(--primaer); }
+.menue-kopf p { margin: 2px 0 0; font-size: 13px; color: var(--text-leise); }
+.menue-kopf button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--primaer);
+}
+.menue-kopf svg {
+  width: 24px; height: 24px;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+}
+.menue-liste { list-style: none; margin: 0; padding: 0 0 calc(var(--sicher-unten) + 12px); }
+.menue-liste a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--linie);
+  color: inherit;
+  text-decoration: none;
+}
+.menue:focus { outline: none; }
+.menue-menge strong, .menue-menge span { line-height: 1.15; }
+.menue-liste a[aria-current="page"] {
+  background: var(--flaeche);
+  box-shadow: inset 4px 0 0 var(--primaer);
+}
+.menue-name {
+  font-size: 15px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.menue-menge {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.menue-menge strong { display: block; font-size: 19px; color: var(--primaer); }
+.menue-menge span { font-size: 12px; color: var(--text-leise); }
+
+/* Blättern in der Detailansicht */
+.inhalt { touch-action: pan-y; }
+.blaettern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -8px -10px 4px;
+  color: var(--text-leise);
+  font-size: 14px;
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+.blaettern button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--primaer);
+}
+.blaettern button:disabled { opacity: .25; }
+.blaettern svg {
+  width: 26px; height: 26px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 
 /* Inhalt */
 .inhalt {
@@ -269,21 +389,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--primaer);
   font-variant-numeric: tabular-nums;
 }
-.artikel.knapp .artikel-bestand strong { color: var(--abgang); }
 
-.marke {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 8px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  vertical-align: 3px;
-  background: var(--warnung-hg);
-  color: var(--warnung-text);
-}
 
 .schnell {
   display: flex;
@@ -437,7 +543,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--primaer);
   font-variant-numeric: tabular-nums;
 }
-.bestand-gross.knapp .zahl { color: var(--abgang); }
 .bestand-gross .einheit { color: var(--text-leise); margin-top: 6px; }
 
 .eigenschaften {

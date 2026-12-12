@@ -1,6 +1,6 @@
 // Oli – Service Worker
 // Bei jeder Änderung an einer Datei VERSION hochzählen, damit das Update ankommt.
-const VERSION = 'oli-v3';
+const VERSION = 'oli-v4';
 // Verlinkte Artikelbilder (fremde Adressen) werden beim ersten Anzeigen für den Offline-Betrieb
 // zwischengespeichert. Dieser Cache bleibt über Versionen hinweg erhalten.
 const BILDER = 'oli-bilder';
