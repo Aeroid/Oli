@@ -19,7 +19,6 @@ Kleine Lagerdatenhaltung für eigenes Olivenöl: Was ist wo in welcher Menge vor
 - id
 - Bezeichnung (zum Beispiel Sorte oder Ernte-Jahrgang)
 - Gebindegröße in Litern
-- Lagerort
 - Mindestbestand (optional)
 - Notiz
 - Bild-Adresse (optional, nur https; das Bild wird verlinkt, nicht ins Projekt kopiert, und vom Service Worker zur Offline-Nutzung zwischengespeichert)

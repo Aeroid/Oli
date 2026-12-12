@@ -344,14 +344,7 @@ async function ansichtUebersicht() {
   }
 
   const faellig = await sicherungFaellig(artikel.length);
-  const gruppen = new Map();
-  for (const a of artikel.sort((x, y) => vergleich(x.bezeichnung, y.bezeichnung))) {
-    const ort = a.lagerort?.trim() || 'Ohne Lagerort';
-    if (!gruppen.has(ort)) gruppen.set(ort, []);
-    gruppen.get(ort).push(a);
-  }
-  const orte = [...gruppen.keys()].sort((x, y) =>
-    (x === 'Ohne Lagerort') - (y === 'Ohne Lagerort') || vergleich(x, y));
+  artikel.sort((x, y) => vergleich(x.bezeichnung, y.bezeichnung));
 
   let summeLiter = 0;
   let summeGebinde = 0;
@@ -393,9 +386,7 @@ async function ansichtUebersicht() {
     <p class="leise klein">
       Gesamt: ${zahl(summeGebinde)} Gebinde · ${liter(summeLiter)}${knappe ? ` · <span style="color:var(--abgang)">${knappe} knapp</span>` : ''}
     </p>
-    ${orte.map((ort) => `
-      ${orte.length > 1 || ort !== 'Ohne Lagerort' ? `<h2 class="abschnitt-titel">${esc(ort)}</h2>` : ''}
-      <ul class="liste">${gruppen.get(ort).map(karte).join('')}</ul>`).join('')}`;
+    <ul class="liste">${artikel.map(karte).join('')}</ul>`;
 
   inhalt.onclick = (e) => {
     const knopf = e.target.closest('[data-buchen]');
@@ -431,7 +422,6 @@ async function ansichtArtikel(id) {
     <h2 class="abschnitt-titel">Angaben</h2>
     <dl class="karte eigenschaften">
       <dt>Gebinde</dt><dd>${liter(artikel.gebindeLiter)}</dd>
-      <dt>Lagerort</dt><dd>${esc(artikel.lagerort) || '–'}</dd>
       <dt>Mindest&shy;bestand</dt><dd>${artikel.mindestbestand != null ? `${zahl(artikel.mindestbestand)} Gebinde` : '–'}</dd>
       ${artikel.notiz ? `<dt>Notiz</dt><dd>${esc(artikel.notiz).replace(/\n/g, '<br>')}</dd>` : ''}
     </dl>
@@ -464,8 +454,6 @@ async function ansichtFormular(id) {
   kopf(artikel ? 'Bearbeiten' : 'Neuer Artikel', artikel ? `#/artikel/${encodeURIComponent(id)}` : '#/');
   tabMarkieren(null);
 
-  const orte = [...new Set((await alle('artikel')).map((a) => a.lagerort?.trim()).filter(Boolean))]
-    .sort(vergleich);
   const a = artikel || {};
 
   inhalt.innerHTML = `
@@ -484,10 +472,6 @@ async function ansichtFormular(id) {
       <datalist id="gebinde-liste">
         <option value="0,25"><option value="0,5"><option value="0,75"><option value="1"><option value="3"><option value="5">
       </datalist>
-      <label class="feld"><span>Lagerort</span>
-        <input name="lagerort" type="text" list="orte-liste" value="${esc(a.lagerort)}" placeholder="z. B. Keller" autocomplete="off">
-      </label>
-      <datalist id="orte-liste">${orte.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>
       ${artikel ? '' : `
         <label class="feld"><span>Anfangsbestand (Gebinde)</span>
           <input name="anfang" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="optional" autocomplete="off">
@@ -538,13 +522,13 @@ async function ansichtFormular(id) {
       id: a.id || neueId(),
       bezeichnung,
       gebindeLiter,
-      lagerort: f.lagerort.value.trim(),
       mindestbestand,
       notiz: f.notiz.value.trim(),
       bildUrl,
       angelegt: a.angelegt || jetzt,
       geaendert: jetzt,
     };
+    delete daten.lagerort; // Feld früherer Versionen, wird nicht mehr verwendet
     await transaktion(['artikel', 'bewegungen'], 'readwrite', (tx) => {
       tx.objectStore('artikel').put(daten);
       if (anfang > 0) {
@@ -683,11 +667,11 @@ async function csvBestand() {
   const [artikel, bewegungen] = await Promise.all([alle('artikel'), alle('bewegungen')]);
   const zeilen = artikel.sort((x, y) => vergleich(x.bezeichnung, y.bezeichnung)).map((a) => {
     const n = bestandAus(bewegungen.filter((b) => b.artikelId === a.id));
-    return [a.bezeichnung, a.gebindeLiter, a.lagerort, a.mindestbestand ?? '', n, n * a.gebindeLiter,
+    return [a.bezeichnung, a.gebindeLiter, a.mindestbestand ?? '', n, n * a.gebindeLiter,
       istKnapp(a, n) ? 'ja' : '', a.notiz];
   });
   await teilen(csvDatei(`oli-bestand-${heute()}.csv`,
-    ['Bezeichnung', 'Gebinde (l)', 'Lagerort', 'Mindestbestand', 'Bestand (Gebinde)', 'Bestand (l)', 'Knapp', 'Notiz'],
+    ['Bezeichnung', 'Gebinde (l)', 'Mindestbestand', 'Bestand (Gebinde)', 'Bestand (l)', 'Knapp', 'Notiz'],
     zeilen));
 }
 
@@ -716,7 +700,7 @@ function sicherungPruefen(daten) {
   }
   const artikel = daten.artikel.filter((a) =>
     a && typeof a.id === 'string' && typeof a.bezeichnung === 'string' && Number(a.gebindeLiter) > 0)
-    .map((a) => ({
+    .map(({ lagerort, ...a }) => ({
       ...a,
       gebindeLiter: Number(a.gebindeLiter),
       mindestbestand: a.mindestbestand ?? null,
