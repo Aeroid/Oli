@@ -18,3 +18,10 @@ oli-bewegungen-*.csv
 
 # Testdaten aus echten Belegen – nie ins öffentliche Repo
 testdaten/
+
+# Claude Code: private project notes, never commit
+CLAUDE.local.md
+LOG.md
+TOPIC_*.md
+CLAUDE.md.bak-*
+.claude/

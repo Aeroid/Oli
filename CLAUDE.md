@@ -2,6 +2,10 @@
 
 Persönliche Web-App (Progressive Web App) für das iPhone, die zum Home-Bildschirm hinzugefügt wird. Kein App Store, kein Mac, kein Server-Backend.
 
+> **Pflege:** Diese Datei ist der öffentliche Projektkontext (Ziel, Regeln, Datenmodell, Design).
+> Eigene Umgebung, offene Punkte und Fallstricke stehen in `CLAUDE.local.md`, der Verlauf in `LOG.md`;
+> beide sind gitignored und werden nie committet.
+
 ## Ziel
 Kleine Lagerdatenhaltung für eigenes Olivenöl: Was ist wo in welcher Menge vorrätig, was ist zu- und abgegangen.
 
