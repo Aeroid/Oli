@@ -1,6 +1,6 @@
 // Oli – Service Worker
 // Bei jeder Änderung an einer Datei VERSION hochzählen, damit das Update ankommt.
-const VERSION = 'oli-v4';
+const VERSION = 'oli-v5';
 // Verlinkte Artikelbilder (fremde Adressen) werden beim ersten Anzeigen für den Offline-Betrieb
 // zwischengespeichert. Dieser Cache bleibt über Versionen hinweg erhalten.
 const BILDER = 'oli-bilder';
@@ -19,7 +19,10 @@ const DATEIEN = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(DATEIEN)));
+  // cache: 'reload' umgeht den HTTP-Cache des Browsers (GitHub Pages: max-age=600),
+  // sonst könnte eine neue Version alte Dateien übernehmen.
+  e.waitUntil(caches.open(VERSION).then((cache) =>
+    cache.addAll(DATEIEN.map((url) => new Request(url, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (e) => {
