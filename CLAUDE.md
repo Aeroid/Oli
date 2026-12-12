@@ -1,0 +1,51 @@
+# Oli – Lagerverwaltung für Olivenöl
+
+Persönliche Web-App (Progressive Web App) für das iPhone, die zum Home-Bildschirm hinzugefügt wird. Kein App Store, kein Mac, kein Server-Backend.
+
+## Ziel
+Kleine Lagerdatenhaltung für eigenes Olivenöl: Was ist wo in welcher Menge vorrätig, was ist zu- und abgegangen.
+
+## Rahmenbedingungen
+- Reines HTML, CSS und JavaScript ohne Build-Schritt und ohne Framework (Vanilla JavaScript, ES-Module erlaubt).
+- Möglichst wenige Dateien: `index.html`, `app.js`, `style.css`, `manifest.webmanifest`, `sw.js`, Symbole.
+- Läuft vollständig offline (Service Worker cacht alle Dateien).
+- Daten nur lokal auf dem Gerät in IndexedDB. Beim Start `navigator.storage.persist()` anfragen.
+- Hosting über HTTPS als statische Seite (GitHub Pages im Account Aeroid oder eigener Server im Heimnetz).
+- Zielgerät: iPhone mit Safari, Bedienung mit einer Hand, große Bedienelemente, heller und dunkler Modus.
+- Oberflächensprache: Deutsch.
+
+## Datenmodell (Vorschlag, noch nicht final)
+**Artikel**
+- id
+- Bezeichnung (zum Beispiel Sorte oder Ernte-Jahrgang)
+- Gebindegröße in Litern
+- Lagerort
+- Mindestbestand (optional)
+- Notiz
+
+**Bewegung**
+- id
+- artikelId
+- Datum
+- Art: Zugang oder Abgang
+- Menge (Anzahl Gebinde)
+- Notiz (zum Beispiel Empfänger)
+
+Der aktuelle Bestand wird aus den Bewegungen berechnet, nicht separat gespeichert.
+
+## Funktionen
+1. Bestandsübersicht je Artikel mit Warnhinweis bei Unterschreitung des Mindestbestands.
+2. Artikel anlegen, bearbeiten, löschen.
+3. Zugang und Abgang schnell erfassen (wenige Fingertipps).
+4. Verlauf der Bewegungen je Artikel.
+5. Export:
+   - JSON (vollständige Sicherung, mit Versionsfeld für das Schema)
+   - CSV (Bestand und Bewegungen, für Tabellenkalkulation)
+   - Ausgabe über `navigator.share` mit Datei, Fallback als Download.
+6. Import aus JSON mit Vorschau und Wahl zwischen „Ersetzen“ und „Zusammenführen“.
+7. Erinnerung zum Export, wenn die letzte Sicherung länger als 30 Tage zurückliegt.
+
+## Wichtige Hinweise für die Umsetzung
+- Löscht man die Web-App vom Home-Bildschirm, sind die Daten weg – deshalb ist der Export zentral.
+- Manifest mit `display: standalone`, Name „Oli“, passende `apple-touch-icon`-Angaben.
+- Service-Worker-Version bei Änderungen hochzählen, damit Aktualisierungen ankommen.

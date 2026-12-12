@@ -1,0 +1,16 @@
+# Betriebssystem
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Lokale Claude-Einstellungen
+.claude/settings.local.json
+
+# Exporte / Sicherungen nicht einchecken
+*.backup.json
+oli-export-*.json
+oli-export-*.csv
